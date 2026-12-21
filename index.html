@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Indicador de ponto</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root{
+  /* Layout: cabeçalho, seletor de tipo, dois painéis (ADM | Operação) com KPIs, gráficos de barras e tabela */
+  --bg:#f3f5f8; --surface:#ffffff; --ink:#18212d; --muted:#5d6b7c; --line:#dde3ea; --track:#e8edf3;
+  --c-lic:#2b6f93; --c-fal:#b8433b; --c-he:#a8690f; --accent:var(--c-lic);
+  --warn-bg:#fff4dc; --warn-ink:#6b4a05; --sel:#e9f0f7;
+  --font-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif; --font-head:'Space Grotesk','Inter',system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#10161d; --surface:#18212b; --ink:#e7edf4; --muted:#9aa8b8; --line:#2a3644; --track:#243040;
+  --c-lic:#5fb0d6; --c-fal:#ee7d73; --c-he:#e3a548; --warn-bg:#3a2e12; --warn-ink:#f1d9a3; --sel:#203042; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#10161d; --surface:#18212b; --ink:#e7edf4; --muted:#9aa8b8; --line:#2a3644; --track:#243040;
+  --c-lic:#5fb0d6; --c-fal:#ee7d73; --c-he:#e3a548; --warn-bg:#3a2e12; --warn-ink:#f1d9a3; --sel:#203042; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:14px;line-height:1.45;
+  padding-block:24px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1280px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+h1{font:700 26px/1.15 var(--font-head);margin:0;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:4px 0 0}
+.top{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between}
+.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.seg{display:inline-flex;background:var(--track);border-radius:10px;padding:3px;gap:2px}
+.seg button{font:600 13px var(--font-body);letter-spacing:.04em;text-transform:uppercase;border:0;background:transparent;color:var(--muted);padding:9px 16px;border-radius:8px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--accent);box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.seg.small button{font-size:12px;padding:6px 10px;text-transform:none;letter-spacing:0}
+button:focus-visible,label:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.chk{display:flex;gap:8px;align-items:center;color:var(--muted);cursor:pointer}
+.note{background:var(--warn-bg);color:var(--warn-ink);border-radius:8px;padding:10px 14px;font-size:13px}
+.note b{font-weight:600}
+.panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (max-width:900px){.panels{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:18px;min-width:0}
+.ph{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.ph h2{font:700 18px var(--font-head);margin:0}
+.ph span{color:var(--muted);font-size:12px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.kpi{min-width:0}
+.kpi .v{font:700 26px/1.1 var(--font-head);font-variant-numeric:tabular-nums;color:var(--ink)}
+.kpi .v.main{color:var(--accent)}
+.kpi .l{color:var(--muted);font-size:12px;margin-top:2px}
+h3{font:600 12px var(--font-body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+h3 button{font:500 12px var(--font-body);text-transform:none;letter-spacing:0;color:var(--accent);background:none;border:0;cursor:pointer;padding:2px 0}
+.bars{display:flex;flex-direction:column;gap:3px}
+.bar{display:grid;grid-template-columns:minmax(90px,36%) minmax(0,1fr) auto;gap:10px;align-items:center;border:0;background:transparent;color:inherit;text-align:left;font:inherit;padding:4px 6px;border-radius:6px;cursor:pointer;width:100%}
+.bar:hover{background:var(--sel)}
+.bar[aria-pressed="true"]{background:var(--sel);box-shadow:inset 3px 0 0 var(--accent)}
+.bar .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar .t{height:10px;background:var(--track);border-radius:3px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--accent);border-radius:3px;min-width:2px}
+.bar .x{font-variant-numeric:tabular-nums;font-weight:600;text-align:right;min-width:62px}
+.bar .x small{display:block;font-weight:400;color:var(--muted);font-size:11px}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end}
+.day{border:0;background:transparent;color:inherit;font:inherit;display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 2px;border-radius:6px;cursor:pointer;min-width:0}
+.day:hover{background:var(--sel)} .day[aria-pressed="true"]{background:var(--sel)}
+.day .col{height:84px;width:100%;display:flex;align-items:flex-end;justify-content:center}
+.day .col i{display:block;width:70%;max-width:34px;background:var(--accent);border-radius:3px 3px 0 0;min-height:2px}
+.day .v{font-size:11px;font-variant-numeric:tabular-nums;font-weight:600}
+.day .d{font-size:11px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:transparent;color:var(--ink);font:12px var(--font-body);padding:4px 10px;border-radius:999px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.filt{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--muted);font-size:12px;min-height:22px}
+.filt button{font:500 12px var(--font-body);color:var(--accent);background:none;border:0;cursor:pointer;padding:0}
+.tw{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th{position:sticky;top:0;background:var(--surface);text-align:left;font-weight:600;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+td.h,th.h{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.nw{white-space:nowrap;color:var(--muted)}
+.empty{color:var(--muted);padding:16px 4px}
+.tag{font-size:10.5px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-left:6px}
+@media (prefers-reduced-motion:no-preference){.day .col i,.bar .t i{transition:width .2s,height .2s}}
+
+.drop{display:flex;flex-direction:column;gap:4px;align-items:flex-start;border:1.5px dashed var(--line);border-radius:12px;padding:14px 18px;background:var(--surface);cursor:pointer}
+.drop:hover,.drop.over{border-color:var(--accent);background:var(--sel)}
+.drop b{font:600 14px var(--font-body)} .drop span{color:var(--muted);font-size:12.5px}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.drop:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.upl{display:flex;flex-direction:column;gap:6px;font-size:13px}
+.upl p{margin:0;padding:8px 12px;border-radius:8px;background:var(--surface);border:1px solid var(--line)}
+.upl p.err{border-color:var(--c-fal);color:var(--c-fal)} .upl p.ok{border-color:var(--c-lic)}
+select{font:500 13px var(--font-body);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+details{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 16px}
+summary{cursor:pointer;font-weight:600}
+.loaded{margin-top:10px;overflow:auto}
+.rm{font:500 12px var(--font-body);color:var(--c-fal);background:none;border:0;cursor:pointer}
+.days{grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:minmax(44px,1fr);overflow-x:auto}
+.emptyst{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:28px;color:var(--muted)}
+.emptyst b{display:block;color:var(--ink);font:700 17px var(--font-head);margin-bottom:6px}
+
+.drop{cursor:default;gap:10px}
+.drop.off{opacity:.45;pointer-events:none}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{font:600 13px var(--font-body);border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:9px 16px;cursor:pointer;display:inline-block}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.drop input[type=file]{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+#loadjson{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+</style>
+</head><body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Indicador de ponto</h1>
+      <p class="sub" id="sub">Carregando semanas salvas...</p>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Equipe" id="groups"></div>
+      <div class="seg" role="group" aria-label="Tipo de indicador" id="tabs"></div>
+    </div>
+  </div>
+
+  <div class="drop" id="drop">
+    <b>Atualizar os indicadores</b>
+    <span>Coloque os PDFs do relatório em uma pasta (pode ser a mesma de sempre). Depois escolha a pasta aqui, ou arraste a pasta ou os PDFs para esta caixa. Os arquivos que já foram lidos são pulados e só os novos entram.</span>
+    <div class="actions">
+      <label class="btn primary" for="dir" tabindex="0" id="dirbtn">Escolher pasta</label>
+      <label class="btn" for="file" tabindex="0" id="filebtn">Escolher PDFs</label>
+      <button class="btn" type="button" id="fixed" hidden></button>
+      <label class="chk"><input type="checkbox" id="redo"> Ler tudo de novo</label>
+    </div>
+    <input type="file" id="dir" webkitdirectory multiple>
+    <input type="file" id="file" accept="application/pdf,.pdf" multiple>
+  </div>
+    <div class="upl" id="upl" aria-live="polite"></div>
+
+  <div class="controls">
+    <label class="chk">Semana <select id="week"></select></label>
+    <div class="seg small" role="group" aria-label="Formato das horas" id="units"></div>
+    <label class="chk" id="openwrap" hidden><input type="checkbox" id="open" checked> Incluir o último dia (ainda em aberto na extração)</label>
+  </div>
+  <div class="note" id="note" hidden></div>
+  <div class="panels" id="panels"></div>
+  <details id="hist"><summary>Semanas carregadas e dados</summary><div class="loaded" id="loaded"></div>
+    <div class="actions" style="margin-top:12px"><button class="btn" type="button" id="savejson">Salvar dados</button><label class="btn" for="loadjson" tabindex="0">Abrir dados</label><input type="file" id="loadjson" accept=".json,application/json"></div>
+    <p class="sub" style="font-size:12.5px">Os dados ficam guardados neste computador. Para levar a outro computador ou outra pessoa, use "Salvar dados" e, lá, "Abrir dados". Se a pasta dos PDFs for compartilhada e você usar "Lembrar uma pasta", o arquivo de dados é mantido dentro dela e todo mundo vê o mesmo histórico.</p></details>
+</div>
+
+<script src="assets/pdf.min.js"></script>
+<script>
+let ROSTER=[[2436,"Cibele De Oliveira","Assistente Administrativo"],[9636,"Emily Cristiny de Lima Miranda","Assistente Administrativo"],[2300,"Valério Cardoso Mares","Assistente Administrativo"],[2117,"Rafael dos Santos","Assistente Administrativo"],[4886,"Valdenir Carlos Ambrósio","Assistente Administrativo"],[1554,"Gilvanete Inácio da Silva Feitoza","Assistente Administrativo"],[743,"Gelda Ferreira de Castro","Assistente Administrativo"],[8195,"Luciano dos Santos Fernandes","Assistente Administrativo"],[1126,"William Cangussu Silva Freitas","Assistente Administrativo"],[3330,"Evandro de Jesus Nascimento","Assistente Administrativo"],[5023,"Leonardo de Freitas Daniel Figueiredo","Assistente Administrativo"],[10019,"Viviane Cavalcante de Freitas","Assistente Administrativo"],[10131,"Cauan Camacho","Aux Administrativa II"],[8362,"Thayane Salimene Matos","Analista Logística  JR"],[1096,"Marcelo Pereira Miranda","Analista Logística  PL"],[8299,"Izael de Carvalho Lima","Analista Embalagem PL"],[14,"Katia Gomes do Nascimento","Analista Logística  PL"],[15,"Wanderson Domingos da Silva","Analista Logística  PL"],[25,"Diego Ortigoso Flores","Assistente Administrativo"]];
+/* ---------- equipe administrativa (lista da planilha de acompanhamento) ---------- */
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+const mkMap=()=>new Map(ROSTER.map(r=>[r[0],{n:norm(r[1]),name:r[1].replace(/\s+/g,' ').trim()}]));
+let RMAP=mkMap();
+const isAdm=(mat,nome,vin)=>vin==='C'&&RMAP.has(mat)&&RMAP.get(mat).n===norm(nome);
+const SMALL=new Set(['da','de','do','das','dos','e']);
+const titleCase=s=>s.toLowerCase().split(/\s+/).map((w,i)=>i&&SMALL.has(w)?w:w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
+const shortEmp=n=>{const w=n.trim().split(/\s+/)[0];return w.length<=5?w.toUpperCase():w.charAt(0).toUpperCase()+w.slice(1).toLowerCase()};
+
+/* ---------- leitura do PDF (HRAP101 - Apuração Colaborador) ---------- */
+async function pdfToPages(buf){
+  pdfjsLib.GlobalWorkerOptions.workerSrc='assets/pdf.worker.min.js';
+  const pdf=await pdfjsLib.getDocument({data:buf}).promise;
+  const pages=[];
+  for(let p=1;p<=pdf.numPages;p++){
+    const tc=await (await pdf.getPage(p)).getTextContent();
+    const items=tc.items.filter(i=>i.str&&i.str.trim()).map(i=>({s:i.str.trim(),x:i.transform[4],y:i.transform[5]})).sort((a,b)=>b.y-a.y||a.x-b.x);
+    const lines=[];let cur=null;
+    for(const it of items){
+      if(cur&&Math.abs(cur.y-it.y)<=3)cur.items.push(it);else{cur={y:it.y,items:[it]};lines.push(cur)}
+    }
+    pages.push(lines.map(l=>l.items.sort((a,b)=>a.x-b.x).map(i=>i.s).join(' ')));
+  }
+  return pages;
+}
+const iso=(y,m,d)=>`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+function parseReport(pages){
+  let comp=null,cat='C',emp=null,esc='',last=null,period=null,ext=null;
+  const out=new Map();let n=0;
+  for(const lines of pages){
+    lines.forEach((ln,idx)=>{
+      let m;
+      if(m=ln.match(/HRAP\d+\.APU\s*-\s*(\d\d)\/(\d\d)\/(\d{4})\s*-\s*(\d\d):(\d\d):(\d\d)/)){ext=`${m[3]}-${m[2]}-${m[1]}T${m[4]}:${m[5]}:${m[6]}`;return}
+      if(m=ln.match(/Per[ií]odo:\s*(\d\d)\/(\d\d)\/(\d{4})\s*a\s*(\d\d)\/(\d\d)\/(\d{4})/))period={start:iso(m[3],m[2],m[1]),end:iso(m[6],m[5],m[4])};
+      if(idx<3&&(m=ln.match(/^(\d{4})\s+([A-Z][A-Z0-9 .&-]*?)(?:\s+Apura.*|\s+Pag\..*)?$/))){comp={cod:m[1],nome:m[2].trim()};return}
+      if(/^(Colaborador|Terceiro)\b/.test(ln)){cat=ln.startsWith('Terceiro')?'T':'C';return}
+      if(m=ln.match(/^(\d+)\s+([A-Z\u00C0-\u00DD][A-Z\u00C0-\u00DD' .-]+)$/)){emp={mat:+m[1],nome:m[2].trim()};return}
+      if(m=ln.match(/^(\d{4})\s+(\d)\s+\d{4}\b/)){esc=m[1];return}
+      if(!comp||!emp||!period)return;
+      let rec=null;
+      if(m=ln.match(/^(\d\d)\/(\d\d)\s+(\S{3})\s+((?:\d\d:\d\d\s+)*)(\d{3})\s+(.+?)\s+(\d{3}):(\d\d)$/)){
+        let y=+period.start.slice(0,4);let dt=iso(y,m[2],m[1]);
+        if(dt<period.start||dt>period.end){dt=iso(+period.end.slice(0,4),m[2],m[1])}
+        last={dt,dia:m[3],marc:m[4].trim()};
+        rec=[emp.mat,titleCase(emp.nome),cat,last.dt,last.dia,esc,last.marc,+m[5],m[6],+m[7]*60+ +m[8]];
+      }else if(last&&(m=ln.match(/^(\d{3})\s+(.+?)\s+(\d{3}):(\d\d)$/))){
+        rec=[emp.mat,titleCase(emp.nome),cat,last.dt,last.dia,esc,last.marc,+m[1],m[2],+m[3]*60+ +m[4]];
+      }
+      if(rec){if(!out.has(comp.cod))out.set(comp.cod,{empresa:comp.nome,rows:[]});out.get(comp.cod).rows.push(rec);n++}
+    });
+  }
+  if(!period||!n)throw new Error('Não encontrei ocorrências. Confirme se é o relatório "Apuração Colaborador" (HRAP101).');
+  return {period,ext,companies:out,n};
+}
+
+/* ---------- armazenamento: neste computador (IndexedDB) + arquivo de dados opcional na pasta ---------- */
+const store=new Map();           // id -> semana/empresa
+const reg=new Map();             // PDFs já lidos
+let mode='wait',sharedDir=null;  // wait | local
+const DATAFILE='indicador-ponto-dados.json';
+const fmtD=d=>d.slice(8)+'/'+d.slice(5,7);
+const fmtP=(a,b)=>fmtD(a)+' a '+fmtD(b)+'/'+b.slice(0,4);
+const idb2=(m,fn)=>new Promise((res,rej)=>{try{const o=indexedDB.open('indicador-ponto',1);o.onupgradeneeded=()=>o.result.createObjectStore('k');o.onerror=()=>rej(o.error);o.onsuccess=()=>{const tx=o.result.transaction('k',m),r=fn(tx.objectStore('k'));tx.oncomplete=()=>res(r&&r.result);tx.onerror=()=>rej(tx.error)}}catch(e){rej(e)}});
+const snapshotState=()=>({versao:1,docs:Object.fromEntries(store),arquivos:Object.fromEntries(reg)});
+let pt=null;
+function persist(){clearTimeout(pt);pt=setTimeout(flush,300)}
+async function flush(){clearTimeout(pt);try{await idb2('readwrite',s=>s.put(snapshotState(),'state'))}catch(_){}}
+function mergeState(o){
+  let n=0;if(!o||typeof o!=='object')return 0;
+  Object.entries(o.docs||{}).forEach(([id,d])=>{
+    if(!d||!Array.isArray(d.rows))return;const c=store.get(id);
+    if(!c||((d.extraidoEm||'')>=(c.extraidoEm||'')&&d.enviadoEm!==c.enviadoEm)){store.set(id,d);n++}
+  });
+  Object.entries(o.arquivos||{}).forEach(([id,a])=>{if(!reg.has(id))reg.set(id,a)});
+  return n;
+}
+async function saveDoc(id,data){store.set(id,data);persist()}
+async function removeDoc(id){store.delete(id);persist();await writeShared()}
+async function saveReg(id,data){reg.set(id,data);persist()}
+async function loadLocal(){
+  try{mergeState(await idb2('readonly',s=>s.get('state')))}catch(_){}
+  mode='local';render();
+}
+async function writeShared(){
+  if(!sharedDir)return;
+  try{const fh=await sharedDir.getFileHandle(DATAFILE,{create:true});const w=await fh.createWritable();await w.write(JSON.stringify(snapshotState()));await w.close();return true}
+  catch(e){msg('Não consegui gravar o arquivo de dados na pasta. Use "Salvar dados" para guardar uma cópia.','err');return false}
+}
+function downloadData(){
+  const blob=new Blob([JSON.stringify(snapshotState())],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=DATAFILE;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+
+/* ---------- envio de arquivos ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function msg(text,cls){const p=document.createElement('p');p.className=cls||'';p.textContent=text;$('#upl').prepend(p);return p}
+const regId=f=>f.name.replace(/[^A-Za-z0-9_-]/g,'_').slice(0,120)+'_'+f.size;
+let busy=false;
+async function ingest(files,opts){
+  if(busy){msg('Já estou lendo arquivos. Aguarde terminar.','err');return}
+  let merged=false;const df=files.find(f=>f.name===DATAFILE);
+  if(df){try{const n=mergeState(JSON.parse(await df.text()));merged=true;if(n)msg(`Dados de ${n} semana(s) trazidos de ${DATAFILE}.`,'ok')}catch(_){msg('Não consegui ler '+DATAFILE+'.','err')}}
+  const pdfs=files.filter(f=>/\.pdf$/i.test(f.name)||f.type==='application/pdf').sort((a,b)=>a.name.localeCompare(b.name,'pt',{numeric:true}));
+  if(!pdfs.length){if(merged)render();else msg('Não encontrei PDFs nesse local.','err');return}
+  busy=true;
+  const force=$('#redo').checked||!opts.folder;
+  let nNew=0,nSkip=0,nOld=0;const errs=[],touched=new Set();
+  const prog=msg('Lendo...');
+  try{
+    for(let i=0;i<pdfs.length;i++){
+      const f=pdfs[i],rid=regId(f);
+      if(!force&&reg.has(rid)){nSkip++;continue}
+      prog.textContent=`Lendo ${i+1} de ${pdfs.length}: ${f.name}`;
+      try{
+        const rep=parseReport(await pdfToPages(await f.arrayBuffer()));
+        for(const [cod,c] of rep.companies){
+          const id=rep.period.start+'_'+cod,cur=store.get(id);
+          if(cur&&cur.extraidoEm&&rep.ext&&cur.extraidoEm>rep.ext){nOld++;continue}
+          await saveDoc(id,{periodStart:rep.period.start,periodEnd:rep.period.end,empCod:cod,empresa:c.empresa,extraidoEm:rep.ext||'',enviadoEm:new Date().toISOString(),arquivo:f.name,rows:c.rows});
+          touched.add(fmtP(rep.period.start,rep.period.end));st.week=rep.period.start;
+        }
+        await saveReg(rid,{nome:f.name,ok:true,em:new Date().toISOString()});nNew++;
+      }catch(e){
+        errs.push(`${f.name}: ${e&&e.message?e.message:'não foi possível ler este arquivo.'}`);
+        try{await saveReg(rid,{nome:f.name,ok:false,em:new Date().toISOString()})}catch(_){}
+      }
+    }
+  }finally{busy=false}
+  await flush();if(sharedDir&&(nNew||merged))await writeShared();
+  prog.className=errs.length&&!nNew?'err':'ok';
+  prog.textContent=`${pdfs.length} PDF${pdfs.length>1?'s':''} na seleção: ${nNew} lido${nNew===1?'':'s'}, ${nSkip} já carregado${nSkip===1?'':'s'} antes, ${errs.length} com erro.`+(touched.size?` Semanas atualizadas: ${[...touched].join(', ')}.`:'')+(nOld?` ${nOld} extração(ões) mais antiga(s) que a já salva foram ignoradas.`:'');
+  errs.slice(0,5).forEach(t=>msg(t,'err'));
+  if(errs.length>5)msg(`Mais ${errs.length-5} arquivos com erro.`,'err');
+  ['#file','#dir'].forEach(s=>{$(s).value=''});render();
+}
+$('#file').addEventListener('change',e=>ingest([...e.target.files],{folder:false}));
+$('#dir').addEventListener('change',e=>ingest([...e.target.files],{folder:true}));
+['#dirbtn','#filebtn'].forEach(s=>$(s).addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.target.click()}}));
+const dz=$('#drop');
+['dragenter','dragover'].forEach(t=>dz.addEventListener(t,e=>{e.preventDefault();dz.classList.add('over')}));
+dz.addEventListener('dragleave',e=>{if(!dz.contains(e.relatedTarget))dz.classList.remove('over')});
+dz.addEventListener('drop',async e=>{
+  e.preventDefault();dz.classList.remove('over');
+  const entries=[...(e.dataTransfer.items||[])].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
+  const plain=[...e.dataTransfer.files];
+  const out=[];
+  const walk=async(en,depth)=>{
+    if(en.isFile){out.push(await new Promise((res,rej)=>en.file(res,rej)))}
+    else if(en.isDirectory&&depth<4){const r=en.createReader();let batch;do{batch=await new Promise((res,rej)=>r.readEntries(res,rej));for(const c of batch)await walk(c,depth+1)}while(batch.length)}
+  };
+  try{for(const en of entries)await walk(en,0)}catch(_){}
+  ingest(out.length?out:plain,{folder:true});
+});
+
+/* pasta fixa (Chrome e Edge): lembra a pasta escolhida neste computador */
+const idb=(mode2,fn)=>new Promise((res,rej)=>{try{const o=indexedDB.open('ponto-pasta',1);o.onupgradeneeded=()=>o.result.createObjectStore('k');o.onerror=()=>rej(o.error);o.onsuccess=()=>{const tx=o.result.transaction('k',mode2),r=fn(tx.objectStore('k'));tx.oncomplete=()=>res(r&&r.result);tx.onerror=()=>rej(tx.error)}}catch(e){rej(e)}});
+async function dirFiles(h,depth,out){for await(const [n,c] of h.entries()){if(c.kind==='file')out.push(await c.getFile());else if(depth<4)await dirFiles(c,depth+1,out)}return out}
+async function setupFixed(){
+  const btn=$('#fixed');if(!('showDirectoryPicker' in window))return;
+  let h=null;try{h=await idb('readonly',s=>s.get('h'))}catch(_){}
+  btn.hidden=false;
+  const label=()=>{btn.textContent=h?`Atualizar pela pasta "${h.name}"`:'Lembrar uma pasta neste computador'};label();
+  const run=async()=>{sharedDir=h;render();await ingest(await dirFiles(h,0,[]),{folder:true});render()};
+  btn.onclick=async()=>{
+    try{
+      if(!h){h=await showDirectoryPicker({id:'ponto',mode:'readwrite'});try{await idb('readwrite',s=>s.put(h,'h'))}catch(_){}label()}
+      else if((await h.requestPermission({mode:'readwrite'}))!=='granted')return;
+      await run();
+    }catch(e){if(e&&e.name==='AbortError')return;btn.hidden=true;msg('Este navegador não deixa guardar a pasta. Use "Escolher pasta".','err')}
+  };
+  try{if(h&&(await h.queryPermission({mode:'readwrite'}))==='granted')await run()}catch(_){}
+}
+
+/* ---------- indicadores ---------- */
+const LIC=[101,102,110,111,219],FAL=[15,103,104,105,106,107,501],HE=[301,302,303,304,305];
+const TABS={
+  lic:{label:'Licenças',color:'--c-lic',test:r=>LIC.includes(r.cod)},
+  fal:{label:'Faltas',color:'--c-fal',test:r=>FAL.includes(r.cod)},
+  he:{label:'Horas extras',color:'--c-he',test:r=>HE.includes(r.cod)}
+};
+const st={grp:'adm',tab:'lic',unit:'hm',open:true,week:null,adm:{p:null,d:null,c:null,all:false},op:{p:null,d:null,c:null,all:false}};
+let ROWS=[],WEEKS=[];
+const fmt=m=>st.unit==='hm'?String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'):(m/60).toFixed(2).replace('.',',')+' h';
+const WDN=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const wd=d=>WDN[new Date(d+'T12:00:00Z').getUTCDay()];
+const isDayAbs=r=>[15,105,106,107].includes(r.cod)||(r.cod===501&&!r.marc&&r.min>=420);
+const key=r=>r.mat+'|'+r.vin+'|'+r.emp;
+const bk=r=>st.week==='all'?r.wk:r.dt;
+function daysOf(a,b){const o=[];let t=new Date(a+'T12:00:00Z');const e=new Date(b+'T12:00:00Z');while(t<=e){o.push(t.toISOString().slice(0,10));t=new Date(t.getTime()+864e5)}return o}
+
+function buildRows(){
+  const docs=[...store.values()];
+  const wk=new Map();docs.forEach(d=>wk.set(d.periodStart,d.periodEnd));
+  WEEKS=[...wk.entries()].map(([start,end])=>({start,end})).sort((a,b)=>b.start.localeCompare(a.start));
+  if(st.week!=='all'&&!WEEKS.some(w=>w.start===st.week))st.week=WEEKS.length?WEEKS[0].start:null;
+  ROWS=[];
+  docs.filter(d=>st.week==='all'||d.periodStart===st.week).forEach(d=>{
+    const openDay=d.extraidoEm&&d.extraidoEm.slice(0,10)===d.periodEnd?d.periodEnd:null;
+    d.rows.forEach(a=>{
+      const [mat,nome,vin,dt,dia,esc2,marc,cod,desc,min]=a;const adm=isAdm(mat,nome,vin);
+      ROWS.push({mat,nome:adm?RMAP.get(mat).name:nome,emp:shortEmp(d.empresa),vin,dt,dia,esc:esc2,marc,cod,desc,min,adm,wk:d.periodStart,open:openDay===dt});
+    });
+  });
+}
+const rowsFor=(group,tab)=>ROWS.filter(r=>(group==='adm')===r.adm&&TABS[tab].test(r)&&(st.open||!r.open));
+const filtered=(base,s,skip)=>base.filter(r=>(skip==='p'||!s.p||key(r)===s.p)&&(skip==='d'||!s.d||bk(r)===s.d)&&(skip==='c'||!s.c||r.cod===s.c));
+function sumBy(rows,kf){const m=new Map();rows.forEach(r=>{const k=kf(r);const o=m.get(k)||{k,min:0,n:0,days:0,r};o.min+=r.min;o.n++;if(st.tab==='fal'?isDayAbs(r):r.min>=420)o.days++;m.set(k,o)});return [...m.values()]}
+function buckets(){
+  if(st.week==='all')return WEEKS.slice().reverse().map(w=>({k:w.start,top:fmtD(w.start),sub:'sem.',open:false}));
+  const w=WEEKS.find(x=>x.start===st.week);if(!w)return [];
+  const openDays=new Set(ROWS.filter(r=>r.open).map(r=>r.dt));
+  return daysOf(w.start,w.end).map(d=>({k:d,top:wd(d),sub:fmtD(d),open:openDays.has(d)}));
+}
+
+function panel(group){
+  const s=st[group],tab=st.tab,base=rowsFor(group,tab);
+  const rows=filtered(base,s);
+  const total=rows.reduce((a,r)=>a+r.min,0);
+  const people=new Set(rows.map(key)).size;
+  const titles={adm:'Equipe administrativa',op:'Equipe operacional'};
+  const sub=group==='adm'?`${ROSTER.length} colaboradores da lista de acompanhamento`:'Demais colaboradores e terceiros do relatório';
+  let k1,k2,k3;
+  if(tab==='he'){
+    const a=rows.filter(r=>[301,302].includes(r.cod)).reduce((x,r)=>x+r.min,0),b=rows.filter(r=>[303,304,305].includes(r.cod)).reduce((x,r)=>x+r.min,0);
+    k1=[fmt(total),'Total de horas extras',1];k2=[fmt(a),'A 50%'];k3=[fmt(b),'A 100%'];
+  }else if(tab==='fal'){
+    const d=rows.filter(isDayAbs).length,p=rows.filter(r=>!isDayAbs(r)).reduce((x,r)=>x+r.min,0);
+    k1=[d,'Dias de falta',1];k2=[fmt(p),'Atrasos e saídas'];k3=[people+(group==='adm'?' de '+ROSTER.length:''),'Colaboradores com ocorrência'];
+  }else{
+    k1=[fmt(total),'Total de horas em licença',1];k2=[rows.length,'Ocorrências'];k3=[people+(group==='adm'?' de '+ROSTER.length:''),'Colaboradores'];
+  }
+  const per=sumBy(filtered(base,s,'p'),key).sort((a,b)=>b.min-a.min||a.r.nome.localeCompare(b.r.nome));
+  const maxP=Math.max(1,...per.map(x=>x.min));
+  const shown=s.all?per:per.slice(0,8);
+  const lbl=tab==='he'?null:(x=>x.days?x.days+(x.days>1?' dias':' dia'):x.n+' ocorr.');
+  const barsHtml=shown.length?shown.map(x=>`<button class="bar" data-g="${group}" data-p="${esc(x.k)}" aria-pressed="${s.p===x.k}" title="${esc(x.r.nome)}"><span class="n">${esc(x.r.nome)}${x.r.vin==='T'?'<span class="tag">terceiro</span>':''}</span><span class="t"><i style="width:${(x.min/maxP*100).toFixed(1)}%"></i></span><span class="x">${fmt(x.min)}${lbl?`<small>${lbl(x)}</small>`:''}</span></button>`).join(''):'<div class="empty">Nenhuma ocorrência neste filtro.</div>';
+  const bks=buckets();
+  const perB=bks.map(b=>({b,min:filtered(base,s,'d').filter(r=>bk(r)===b.k).reduce((a,r)=>a+r.min,0)}));
+  const maxD=Math.max(1,...perB.map(x=>x.min));
+  const daysHtml=perB.map(x=>{const dis=!st.open&&x.b.open;return `<button class="day" data-g="${group}" data-d="${x.b.k}" aria-pressed="${s.d===x.b.k}" ${dis?'disabled style="opacity:.35"':''}><span class="v">${x.min?fmt(x.min).replace(' h',''):'–'}</span><span class="col"><i style="height:${(x.min/maxD*100).toFixed(1)}%"></i></span><span class="d">${x.b.top}<br>${x.b.sub}</span></button>`}).join('');
+  const codes=sumBy(filtered(base,s,'c'),r=>r.cod).sort((a,b)=>a.k-b.k);
+  const chips=codes.map(x=>`<button class="chip" data-g="${group}" data-c="${x.k}" aria-pressed="${s.c===x.k}">${x.k} ${esc(x.r.desc)} · ${x.n}</button>`).join('');
+  const tr=rows.slice().sort((a,b)=>a.dt.localeCompare(b.dt)||a.nome.localeCompare(b.nome));
+  const tbl=tr.length?`<table><thead><tr><th>Data</th><th>Colaborador</th><th>Escala</th><th>Marcações</th><th>Situação</th><th class="h">Horas</th></tr></thead><tbody>${tr.map(r=>`<tr><td class="nw">${fmtD(r.dt)} ${r.dia}</td><td>${esc(r.nome)}<span class="tag">${esc(r.emp)}${r.vin==='T'?' · terceiro':''}</span></td><td class="nw">${esc(r.esc)}</td><td class="nw">${esc(r.marc)||'sem marcação'}</td><td>${r.cod} ${esc(r.desc)}</td><td class="h">${fmt(r.min)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Nenhuma ocorrência neste filtro.</div>';
+  const active=[];
+  if(s.p){const o=per.find(x=>x.k===s.p);active.push('colaborador: '+esc(o?o.r.nome:''))}
+  if(s.d)active.push((st.week==='all'?'semana de ':'dia: ')+fmtD(s.d));
+  if(s.c)active.push('código: '+s.c);
+  const filt=active.length?`Filtro: ${active.join(' · ')} <button data-g="${group}" data-clear="1">Limpar</button>`:'Clique em uma barra, em um período ou em um código para filtrar.';
+  return `<section class="panel" aria-label="${titles[group]}">
+    <div class="ph"><h2>${titles[group]}</h2><span>${sub}</span></div>
+    <div class="kpis">${[k1,k2,k3].map(k=>`<div class="kpi"><div class="v ${k[2]?'main':''}">${k[0]}</div><div class="l">${k[1]}</div></div>`).join('')}</div>
+    <div class="cols"><div><h3>Por colaborador ${per.length>8?`<button data-g="${group}" data-all="1">${s.all?'Mostrar menos':'Mostrar todos ('+per.length+')'}</button>`:''}</h3><div class="bars">${barsHtml}</div></div>
+    <div><div><h3>${st.week==='all'?'Por semana':'Por dia'}</h3><div class="days">${daysHtml}</div></div>
+    <div><h3>Por situação</h3><div class="chips">${chips||'<span class="empty" style="padding:0">Sem ocorrências.</span>'}</div></div></div></div>
+    <div><h3>Detalhe</h3><div class="filt">${filt}</div><div class="tw">${tbl}</div></div>
+  </section>`;
+}
+
+function noteHtml(){
+  const parts=[];
+  if(ROWS.some(r=>r.open))parts.push('a extração foi feita no último dia do período, então turnos da tarde e da noite desse dia ainda não tinham acabado; desmarque a opção acima para tirar esse dia.');
+  // colaboradores da operação com falta em todos os dias úteis, sem marcação
+  const cnt=new Map();
+  ROWS.filter(r=>!r.adm&&r.cod===501&&!r.marc&&r.min>=420).forEach(r=>{const k=key(r)+'|'+r.wk;cnt.set(k,(cnt.get(k)||0)+1)});
+  const wdays=new Map();WEEKS.forEach(w=>wdays.set(w.start,daysOf(w.start,w.end).filter(d=>{const g=new Date(d+'T12:00:00Z').getUTCDay();return g>0&&g<6}).length));
+  const who=new Set();cnt.forEach((v,k)=>{const wkk=k.split('|').pop();if(v>=wdays.get(wkk))who.add(k.split('|').slice(0,3).join('|'))});
+  if(st.grp==='op'&&who.size)parts.push(`${who.size} colaborador${who.size>1?'es aparecem':' aparece'} com falta em todos os dias úteis de uma semana, sem nenhuma marcação. Vale confirmar se batem ponto neste sistema.`);
+  return parts.length?'<b>Leia com cuidado:</b> '+parts.join(' Além disso, '):'';
+}
+
+function render(){
+  buildRows();
+  const t=TABS[st.tab];
+  document.documentElement.style.setProperty('--accent',`var(${t.color})`);
+  $('#groups').innerHTML=[['adm','Administrativo'],['op','Operacional']].map(([k,l])=>`<button data-grp="${k}" aria-pressed="${k===st.grp}">${l}</button>`).join('');
+  $('#tabs').innerHTML=Object.entries(TABS).map(([k,v])=>`<button data-tab="${k}" aria-pressed="${k===st.tab}">${v.label}</button>`).join('');
+  $('#units').innerHTML=[['hm','hh:mm'],['dec','Decimal']].map(([k,l])=>`<button data-unit="${k}" aria-pressed="${k===st.unit}">${l}</button>`).join('');
+  const ws=$('#week');
+  ws.innerHTML=WEEKS.map(w=>`<option value="${w.start}">${fmtP(w.start,w.end)}</option>`).join('')+(WEEKS.length>1?'<option value="all">Todas as semanas</option>':'');
+  if(st.week)ws.value=st.week;
+  ws.disabled=!WEEKS.length;
+  const modeTxt=mode==='wait'?'abrindo dados salvos...':sharedDir?'sincronizado com a pasta "'+sharedDir.name+'"':'dados guardados neste computador';
+  if(!WEEKS.length){
+    $('#sub').textContent=modeTxt.charAt(0).toUpperCase()+modeTxt.slice(1);
+    $('#panels').innerHTML=mode==='wait'?'<div class="emptyst"><b>Carregando semanas salvas</b>Aguarde um instante.</div>':'<div class="emptyst"><b>Nenhuma semana carregada</b>Envie o PDF do relatório de apuração acima. A cada segunda-feira, basta enviar o arquivo novo e a semana entra no histórico.</div>';
+    $('#note').hidden=true;$('#openwrap').hidden=true;$('#loaded').innerHTML='';return;
+  }
+  const cur=st.week==='all'?'Todas as semanas ('+WEEKS.length+')':'Semana '+fmtP(...Object.values(WEEKS.find(w=>w.start===st.week)));
+  const exts=[...store.values()].filter(d=>(st.week==='all'||d.periodStart===st.week)&&d.extraidoEm).map(d=>d.extraidoEm).sort();
+  const ex=exts.length?' · extraído em '+fmtD(exts[exts.length-1].slice(0,10))+'/'+exts[exts.length-1].slice(0,4)+' às '+exts[exts.length-1].slice(11,16):'';
+  $('#sub').textContent=cur+ex+' · '+modeTxt;
+  $('#openwrap').hidden=!ROWS.some(r=>r.open);
+  $('#panels').innerHTML=panel(st.grp);
+  const nh=noteHtml();$('#note').hidden=!nh;$('#note').innerHTML=nh;
+  $('#loaded').innerHTML=`<table><thead><tr><th>Período</th><th>Empresa</th><th class="h">Ocorrências</th><th>Extraído em</th><th>Arquivo</th><th></th></tr></thead><tbody>${[...store.entries()].sort((a,b)=>b[0].localeCompare(a[0])).map(([id,d])=>`<tr><td class="nw">${fmtP(d.periodStart,d.periodEnd)}</td><td>${esc(shortEmp(d.empresa))}</td><td class="h">${d.rows.length}</td><td class="nw">${d.extraidoEm?fmtD(d.extraidoEm.slice(0,10))+' '+d.extraidoEm.slice(11,16):'–'}</td><td>${esc(d.arquivo||'')}</td><td><button class="rm" data-rm="${esc(id)}">${pendingRm===id?'Confirmar remoção':'Remover'}</button></td></tr>`).join('')}</tbody></table>`;
+}
+let pendingRm=null;
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.rm){
+    if(pendingRm===b.dataset.rm){const id=pendingRm;pendingRm=null;try{await removeDoc(id)}catch(_){msg('Não foi possível remover agora. Tente de novo.','err')}}
+    else pendingRm=b.dataset.rm;
+    render();return;
+  }
+  const g=b.dataset.g,s=g&&st[g];
+  if(b.dataset.grp){st.grp=b.dataset.grp}
+  else if(b.dataset.tab){st.tab=b.dataset.tab;['adm','op'].forEach(x=>st[x]={p:null,d:null,c:null,all:false})}
+  else if(b.dataset.unit)st.unit=b.dataset.unit;
+  else if(b.dataset.p!==undefined)s.p=s.p===b.dataset.p?null:b.dataset.p;
+  else if(b.dataset.d)s.d=s.d===b.dataset.d?null:b.dataset.d;
+  else if(b.dataset.c)s.c=s.c===+b.dataset.c?null:+b.dataset.c;
+  else if(b.dataset.all)s.all=!s.all;
+  else if(b.dataset.clear){s.p=s.d=s.c=null}
+  else return;
+  render();
+});
+$('#week').addEventListener('change',e=>{st.week=e.target.value;['adm','op'].forEach(x=>{st[x].d=null;st[x].p=null});render()});
+$('#open').addEventListener('change',e=>{st.open=e.target.checked;if(!st.open)['adm','op'].forEach(x=>{const o=buckets().find(b=>b.k===st[x].d&&b.open);if(o)st[x].d=null});render()});
+$('#savejson').addEventListener('click',downloadData);
+$('#loadjson').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{const n=mergeState(JSON.parse(await f.text()));await flush();if(sharedDir)await writeShared();msg(`${n} semana(s) trazida(s) de ${f.name}.`,'ok')}catch(_){msg('Esse arquivo não é um arquivo de dados do indicador.','err')}
+  e.target.value='';render();
+});
+render();
+fetch('equipe-administrativa.json').then(r=>r.ok?r.json():null).then(j=>{if(Array.isArray(j)&&j.length){ROSTER=j.map(x=>[+x.matricula,String(x.nome),String(x.cargo||'')]);RMAP=mkMap();render()}}).catch(()=>{});
+loadLocal().then(setupFixed);
+</script>
+
+</body></html>
