@@ -2,14 +2,14 @@
 
 Painel semanal de **licenças**, **faltas** e **horas extras** feito a partir do relatório
 "Apuração Colaborador" (HRAP101) em PDF. Separa a **equipe administrativa** da **equipe operacional**,
-mostra gráficos por colaborador e por dia e guarda o histórico de todas as semanas.
+mostra gráficos por colaborador e por dia, compara semanas, filtra por empresa, exporta para Excel e guarda o histórico de todas as semanas.
 
 Tudo roda no navegador. Os PDFs **não são enviados a nenhum servidor**: são lidos no próprio computador.
 
 ## Como publicar no GitHub Pages
 
 1. Crie um repositório no GitHub (pode ser **privado** se o seu plano permitir Pages privado; em repositório público qualquer pessoa com o link abre o painel, mas **os dados dos PDFs nunca ficam no repositório**).
-2. Envie todos os arquivos desta pasta para o repositório (botão **Add file > Upload files**, arrastando o conteúdo; mantenha as pastas `assets` e `offline`).
+2. Envie todos os arquivos desta pasta para o repositório (botão **Add file > Upload files**, arrastando o conteúdo; o `index.html` já traz tudo dentro, não depende de nenhuma outra pasta).
 3. Vá em **Settings > Pages**. Em **Build and deployment**, escolha **Deploy from a branch**, branch `main` e pasta `/ (root)`. Salve.
 4. Em um ou dois minutos o endereço aparece nessa mesma tela, no formato `https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/`.
 
@@ -42,10 +42,17 @@ Quem está nessa lista aparece em **Administrativo**; todos os outros do relató
 O nome precisa ser igual ao do relatório, sem se preocupar com acentos nem maiúsculas.
 Depois de salvar (commit), o GitHub Pages leva um ou dois minutos para atualizar.
 
+## Novidades
+
+- **Filtro por empresa** em cada aba (Todas as empresas ou uma empresa).
+- **Resumo por colaborador**: tabela ao lado do gráfico, ordenável, com total e botão **Exportar Excel** (abas Resumo, Detalhe, Semanas e Filtros).
+- **Comparativo de semanas**: variação contra a semana anterior nos indicadores e no gráfico/tabela de semanas.
+- **Exportar base completa (Excel)** em *Semanas carregadas e dados*.
+
 ## Versão para usar sem internet
 
-`offline/indicador-ponto-offline.html` é o mesmo painel em um único arquivo. Baixe e abra com duplo clique no Chrome ou Edge.
-Essa versão tem a lista de administrativos embutida (não lê `equipe-administrativa.json`).
+`indicador-ponto-offline.html` é o mesmo painel em um único arquivo (o `index.html` também é autônomo).
+Baixe e abra com duplo clique no Chrome ou Edge. Essa versão tem a lista de administrativos embutida (não lê `equipe-administrativa.json`).
 
 ## Pontos de atenção na leitura dos dados
 
@@ -59,9 +66,8 @@ Essa versão tem a lista de administrativos embutida (não lê `equipe-administr
 
 | Arquivo | Para que serve |
 | --- | --- |
-| `index.html` | O painel |
+| `index.html` | O painel (autônomo: a biblioteca pdf.js já está dentro dele) |
 | `equipe-administrativa.json` | Lista da equipe administrativa |
-| `assets/pdf.min.js`, `assets/pdf.worker.min.js` | Biblioteca pdf.js (Mozilla, licença Apache 2.0) para ler os PDFs |
-| `assets/LICENSE-pdfjs.txt` | Licença do pdf.js |
-| `offline/indicador-ponto-offline.html` | Versão de arquivo único |
+| `indicador-ponto-offline.html` | Versão de arquivo único com a equipe embutida |
+| `LICENSE-pdfjs.txt` | Licença do pdf.js (Mozilla, Apache 2.0) |
 | `.nojekyll` | Diz ao GitHub Pages para servir os arquivos como estão |
