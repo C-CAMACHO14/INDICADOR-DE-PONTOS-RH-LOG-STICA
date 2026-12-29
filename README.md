@@ -23,6 +23,23 @@ No Chrome e no Edge, use **Lembrar uma pasta neste computador**. O painel passa 
 `indicador-ponto-dados.json` dentro dessa pasta. Se a pasta for compartilhada (rede ou OneDrive), todos que usarem
 a mesma pasta veem o mesmo histórico.
 
+## Só você atualiza, todo mundo visualiza
+
+- **Link normal** (para todos): abre só para visualização e exportação para Excel. Não tem envio de PDFs nem botões que alterem dados.
+- **Link de administração** (só você): o mesmo endereço terminando em `#admin`, por exemplo `https://SEU-USUARIO.github.io/REPO/#admin`. Nele você escolhe a pasta com os PDFs e atualiza.
+
+**Configurar uma vez (publicação automática):**
+1. No GitHub, vá em *Settings > Developer settings > Personal access tokens > Fine-grained tokens > Generate new token*.
+2. Em *Repository access*, escolha **Only select repositories** e marque só este repositório.
+3. Em *Permissions > Repository permissions*, deixe **Contents: Read and write**. Defina um prazo de validade.
+4. Abra o link com `#admin`, expanda *Semanas carregadas e dados*, preencha **usuario/repositorio** e o **token**, e clique em **Guardar**. O token fica só neste navegador, nunca no repositório.
+
+**Toda semana:** abra o link com `#admin`, escolha a pasta com os PDFs novos. Os dados são publicados sozinhos (arquivo `indicador-ponto-dados.json`) e em 1 ou 2 minutos o link normal mostra tudo atualizado. O botão **Publicar agora** repete a publicação quando necessário.
+
+Se a publicação automática falhar, use **Salvar dados** e envie o arquivo `indicador-ponto-dados.json` para a raiz do repositório (Add file > Upload files).
+
+**Privacidade:** o arquivo de dados contém nomes, matrículas e ocorrências de ponto. Em repositório **público**, qualquer pessoa com o link consegue ler. Prefira repositório privado com Pages restrito à organização (disponível em planos pagos).
+
 ## Onde ficam os dados
 
 - Cada navegador guarda o histórico em si mesmo (IndexedDB). Limpar os dados do navegador apaga esse histórico.
@@ -46,6 +63,7 @@ Depois de salvar (commit), o GitHub Pages leva um ou dois minutos para atualizar
 
 - **Filtro por empresa** em cada aba (Todas as empresas ou uma empresa).
 - **Resumo por colaborador**: tabela ao lado do gráfico, ordenável, com total e botão **Exportar Excel** (abas Resumo, Detalhe, Semanas e Filtros).
+- **Filtro por período**: calendário suspenso (De / até) para escolher qualquer intervalo de dias, com atalhos "Última semana", "Últimos 30 dias" e "Tudo". Períodos de até 31 dias aparecem dia a dia; maiores, semana a semana.
 - **Comparativo de semanas**: variação contra a semana anterior nos indicadores e no gráfico/tabela de semanas.
 - **Exportar base completa (Excel)** em *Semanas carregadas e dados*.
 
@@ -67,6 +85,7 @@ Baixe e abra com duplo clique no Chrome ou Edge. Essa versão tem a lista de adm
 | Arquivo | Para que serve |
 | --- | --- |
 | `index.html` | O painel (autônomo: a biblioteca pdf.js já está dentro dele) |
+| `indicador-ponto-dados.json` | (você cria) Dados publicados para o modo de visualização |
 | `equipe-administrativa.json` | Lista da equipe administrativa |
 | `indicador-ponto-offline.html` | Versão de arquivo único com a equipe embutida |
 | `LICENSE-pdfjs.txt` | Licença do pdf.js (Mozilla, Apache 2.0) |
